@@ -1,0 +1,354 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized HEART Lab researcher or rodeo coach account granting workout management and de-identified research export access.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the researcher or coach."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "roleLabel": {
+          "type": "string",
+          "enum": ["researcher", "coach"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "roleLabel", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private athlete or researcher profile containing IRB participant ID, event specialty, and display settings.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["athlete", "researcher"]
+        },
+        "participantId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "alias": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "displayPreference": {
+          "type": "string",
+          "enum": ["alias", "nickname", "fullName"]
+        },
+        "primaryEvents": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "eventGroup": {
+          "type": "string",
+          "enum": ["roping", "roughstock", "dismounting", "speed"]
+        },
+        "preferredDifficulty": {
+          "type": "string",
+          "enum": ["easy", "hard"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "role",
+        "participantId",
+        "alias",
+        "displayPreference",
+        "primaryEvents",
+        "eventGroup",
+        "preferredDifficulty",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "De-identified public team leaderboard summary for points, streaks, event group standings, and weekly consistency.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "publicLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "eventGroup": {
+          "type": "string",
+          "enum": ["roping", "roughstock", "dismounting", "speed"]
+        },
+        "totalPoints": {
+          "type": "number"
+        },
+        "workoutPoints": {
+          "type": "number"
+        },
+        "challengePoints": {
+          "type": "number"
+        },
+        "sessionsCompleted": {
+          "type": "number"
+        },
+        "currentStreak": {
+          "type": "number"
+        },
+        "weeklySessions": {
+          "type": "number"
+        },
+        "lastWeekKey": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "publicLabel",
+        "eventGroup",
+        "totalPoints",
+        "workoutPoints",
+        "challengePoints",
+        "sessionsCompleted",
+        "currentStreak",
+        "weeklySessions",
+        "lastWeekKey",
+        "updatedAt"
+      ]
+    },
+    "Workout": {
+      "title": "Workout",
+      "description": "Structured weekly strength, facility breakout, or team challenge workout with instructional video links and rodeo rationale.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "weekNumber": {
+          "type": "number"
+        },
+        "facility": {
+          "type": "string",
+          "enum": ["tfc", "rodeo_facility", "team_challenge"]
+        },
+        "eventGroup": {
+          "type": "string",
+          "enum": ["all", "roping", "roughstock", "dismounting", "speed"]
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["easy", "hard", "standard"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "focusSummary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500
+        },
+        "estimatedMinutes": {
+          "type": "number"
+        },
+        "exercises": {
+          "type": "array"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "weekNumber",
+        "facility",
+        "eventGroup",
+        "difficulty",
+        "title",
+        "focusSummary",
+        "estimatedMinutes",
+        "exercises",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkoutLog": {
+      "title": "WorkoutLog",
+      "description": "Completed workout record capturing pre- and post-session feeling, NRS-11 pain, soreness, RPE, self-efficacy, and injury flags.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventGroup": {
+          "type": "string",
+          "enum": ["roping", "roughstock", "dismounting", "speed"]
+        },
+        "workoutId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workoutTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "facility": {
+          "type": "string",
+          "enum": ["tfc", "rodeo_facility", "team_challenge"]
+        },
+        "weekNumber": {
+          "type": "number"
+        },
+        "difficultyUsed": {
+          "type": "string",
+          "enum": ["easy", "hard", "standard"]
+        },
+        "pre": {
+          "type": "object"
+        },
+        "post": {
+          "type": "object"
+        },
+        "deltas": {
+          "type": "object"
+        },
+        "completedExercisesCount": {
+          "type": "number"
+        },
+        "pointsAwarded": {
+          "type": "number"
+        },
+        "isChallengeBonus": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "participantId",
+        "eventGroup",
+        "workoutId",
+        "workoutTitle",
+        "facility",
+        "weekNumber",
+        "difficultyUsed",
+        "pre",
+        "post",
+        "deltas",
+        "completedExercisesCount",
+        "pointsAwarded",
+        "isChallengeBonus",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized HEART Lab researcher and coach lookup records."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private athlete and researcher profiles keyed by Firebase Auth UID."
+    },
+    "/leaderboardEntries/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Publicly shared team leaderboard standings without PII."
+    },
+    "/workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/Workout" },
+      "description": "8-week dual-facility and team challenge workout curriculum with video coaching links."
+    },
+    "/workoutLogs/{logId}": {
+      "schema": { "$ref": "#/entities/WorkoutLog" },
+      "description": "Pre- and post-workout wellness check-ins, pain flags, and exercise adherence logs."
+    }
+  }
+}

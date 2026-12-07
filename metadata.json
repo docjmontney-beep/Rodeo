@@ -1,0 +1,8 @@
+{
+  "name": "FHSU Rodeo HEART Lab",
+  "description": "Strength, conditioning, pre/post readiness check-ins, video coaching, and team leaderboard for the Fort Hays State University Rodeo Team research study.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

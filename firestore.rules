@@ -1,0 +1,336 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedPI() {
+      return isVerified() && request.auth.token.email == 'jlmontney@mail.fhsu.edu';
+    }
+
+    function isResearcher() {
+      return isBootstrappedPI() || (
+        isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidEventGroup(val) {
+      return val is string && val in ['roping', 'roughstock', 'dismounting', 'speed'];
+    }
+
+    function isValidFacility(val) {
+      return val is string && val in ['tfc', 'rodeo_facility', 'team_challenge'];
+    }
+
+    function isValidDifficulty(val) {
+      return val is string && val in ['easy', 'hard', 'standard'];
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['uid', 'name', 'roleLabel', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'name', 'roleLabel', 'createdAt'])
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.roleLabel is string && data.roleLabel in ['researcher', 'coach']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'role', 'participantId',
+          'alias', 'displayPreference', 'primaryEvents', 'eventGroup',
+          'preferredDifficulty', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'role', 'participantId',
+          'alias', 'displayPreference', 'primaryEvents', 'eventGroup',
+          'preferredDifficulty', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role is string && data.role in ['athlete', 'researcher']
+        && data.participantId is string && data.participantId.size() >= 2 && data.participantId.size() <= 40
+        && data.participantId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.alias is string && data.alias.size() >= 1 && data.alias.size() <= 60
+        && data.displayPreference is string && data.displayPreference in ['alias', 'nickname', 'fullName']
+        && data.primaryEvents is string && data.primaryEvents.size() >= 1 && data.primaryEvents.size() <= 160
+        && isValidEventGroup(data.eventGroup)
+        && data.preferredDifficulty is string && data.preferredDifficulty in ['easy', 'hard']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'uid', 'publicLabel', 'eventGroup', 'totalPoints',
+          'workoutPoints', 'challengePoints', 'sessionsCompleted',
+          'currentStreak', 'weeklySessions', 'lastWeekKey', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'publicLabel', 'eventGroup', 'totalPoints',
+          'workoutPoints', 'challengePoints', 'sessionsCompleted',
+          'currentStreak', 'weeklySessions', 'lastWeekKey', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.publicLabel is string && data.publicLabel.size() >= 1 && data.publicLabel.size() <= 80
+        && isValidEventGroup(data.eventGroup)
+        && data.totalPoints is number && data.totalPoints >= 0 && data.totalPoints <= 100000
+        && data.workoutPoints is number && data.workoutPoints >= 0 && data.workoutPoints <= 100000
+        && data.challengePoints is number && data.challengePoints >= 0 && data.challengePoints <= 100000
+        && data.sessionsCompleted is number && data.sessionsCompleted >= 0 && data.sessionsCompleted <= 5000
+        && data.currentStreak is number && data.currentStreak >= 0 && data.currentStreak <= 365
+        && data.weeklySessions is number && data.weeklySessions >= 0 && data.weeklySessions <= 30
+        && data.lastWeekKey is string && data.lastWeekKey.size() >= 1 && data.lastWeekKey.size() <= 20
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkout(data) {
+      return data.keys().hasAll([
+          'id', 'weekNumber', 'facility', 'eventGroup', 'difficulty',
+          'title', 'focusSummary', 'estimatedMinutes', 'exercises',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'weekNumber', 'facility', 'eventGroup', 'difficulty',
+          'title', 'focusSummary', 'estimatedMinutes', 'exercises',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.weekNumber is number && data.weekNumber >= 1 && data.weekNumber <= 12
+        && isValidFacility(data.facility)
+        && (data.eventGroup == 'all' || isValidEventGroup(data.eventGroup))
+        && isValidDifficulty(data.difficulty)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 140
+        && data.focusSummary is string && data.focusSummary.size() >= 2 && data.focusSummary.size() <= 500
+        && data.estimatedMinutes is number && data.estimatedMinutes >= 5 && data.estimatedMinutes <= 180
+        && data.exercises is list && data.exercises.size() >= 1 && data.exercises.size() <= 20
+        && data.exercises[0] is map
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreCheckIn(pre) {
+      return pre is map
+        && pre.keys().hasAll(['mood', 'energy', 'pain', 'soreness', 'confidence', 'injuryFlagged', 'injuryArea', 'injuryNotes'])
+        && pre.keys().hasOnly(['mood', 'energy', 'pain', 'soreness', 'confidence', 'injuryFlagged', 'injuryArea', 'injuryNotes'])
+        && pre.mood is number && pre.mood >= 1 && pre.mood <= 5
+        && pre.energy is number && pre.energy >= 1 && pre.energy <= 5
+        && pre.pain is number && pre.pain >= 0 && pre.pain <= 10
+        && pre.soreness is number && pre.soreness >= 0 && pre.soreness <= 10
+        && pre.confidence is number && pre.confidence >= 0 && pre.confidence <= 100
+        && pre.injuryFlagged is bool
+        && pre.injuryArea is string && pre.injuryArea.size() <= 80
+        && pre.injuryNotes is string && pre.injuryNotes.size() <= 400;
+    }
+
+    function isValidPostCheckIn(post) {
+      return post is map
+        && post.keys().hasAll(['mood', 'energy', 'pain', 'soreness', 'rpe', 'fatigueImpact', 'confidence', 'notes'])
+        && post.keys().hasOnly(['mood', 'energy', 'pain', 'soreness', 'rpe', 'fatigueImpact', 'confidence', 'notes'])
+        && post.mood is number && post.mood >= 1 && post.mood <= 5
+        && post.energy is number && post.energy >= 1 && post.energy <= 5
+        && post.pain is number && post.pain >= 0 && post.pain <= 10
+        && post.soreness is number && post.soreness >= 0 && post.soreness <= 10
+        && post.rpe is number && post.rpe >= 1 && post.rpe <= 10
+        && post.fatigueImpact is number && post.fatigueImpact >= 1 && post.fatigueImpact <= 5
+        && post.confidence is number && post.confidence >= 0 && post.confidence <= 100
+        && post.notes is string && post.notes.size() <= 500;
+    }
+
+    function isValidDeltas(deltas) {
+      return deltas is map
+        && deltas.keys().hasAll(['moodDelta', 'energyDelta', 'painDelta', 'confidenceDelta'])
+        && deltas.keys().hasOnly(['moodDelta', 'energyDelta', 'painDelta', 'confidenceDelta'])
+        && deltas.moodDelta is number && deltas.moodDelta >= -4 && deltas.moodDelta <= 4
+        && deltas.energyDelta is number && deltas.energyDelta >= -4 && deltas.energyDelta <= 4
+        && deltas.painDelta is number && deltas.painDelta >= -10 && deltas.painDelta <= 10
+        && deltas.confidenceDelta is number && deltas.confidenceDelta >= -100 && deltas.confidenceDelta <= 100;
+    }
+
+    function isValidWorkoutLog(data) {
+      return data.keys().hasAll([
+          'id', 'uid', 'participantId', 'eventGroup', 'workoutId',
+          'workoutTitle', 'facility', 'weekNumber', 'difficultyUsed',
+          'pre', 'post', 'deltas', 'completedExercisesCount',
+          'pointsAwarded', 'isChallengeBonus', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'participantId', 'eventGroup', 'workoutId',
+          'workoutTitle', 'facility', 'weekNumber', 'difficultyUsed',
+          'pre', 'post', 'deltas', 'completedExercisesCount',
+          'pointsAwarded', 'isChallengeBonus', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && data.participantId is string && data.participantId.size() >= 2 && data.participantId.size() <= 40
+        && data.participantId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidEventGroup(data.eventGroup)
+        && isValidId(data.workoutId)
+        && data.workoutTitle is string && data.workoutTitle.size() >= 1 && data.workoutTitle.size() <= 140
+        && isValidFacility(data.facility)
+        && data.weekNumber is number && data.weekNumber >= 1 && data.weekNumber <= 12
+        && isValidDifficulty(data.difficultyUsed)
+        && isValidPreCheckIn(data.pre)
+        && isValidPostCheckIn(data.post)
+        && isValidDeltas(data.deltas)
+        && data.completedExercisesCount is number && data.completedExercisesCount >= 0 && data.completedExercisesCount <= 30
+        && data.pointsAwarded is number && data.pointsAwarded >= 0 && data.pointsAwarded <= 250
+        && data.isChallengeBonus is bool
+        && data.createdAt is timestamp;
+    }
+
+    // Connection test document
+    match /test/{docId} {
+      allow get: if isValidId(docId);
+      allow write: if false;
+    }
+
+    // Admin / Researcher registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isResearcher());
+      allow list: if isResearcher();
+      allow create: if isValidId(adminId)
+        && isResearcher()
+        && isValidAdmin(incoming())
+        && incoming().uid == adminId
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isBootstrappedPI();
+    }
+
+    // Private User Profiles (Strict PII protection)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isResearcher());
+      allow list: if isResearcher();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && (incoming().role == 'athlete' || isBootstrappedPI())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'participantId', 'alias', 'displayPreference', 'primaryEvents', 'eventGroup', 'preferredDifficulty', 'updatedAt'
+          ]))
+          || (isResearcher() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'role', 'participantId', 'alias', 'displayPreference', 'primaryEvents', 'eventGroup', 'preferredDifficulty', 'updatedAt'
+          ]))
+        );
+      allow delete: if false;
+    }
+
+    // Public De-Identified Leaderboard Entries
+    match /leaderboardEntries/{userId} {
+      allow get: if isValidId(userId) && isVerified();
+      allow list: if isVerified() && resource.data.totalPoints >= 0;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().totalPoints <= 250
+        && incoming().workoutPoints <= 250
+        && incoming().challengePoints <= 250
+        && incoming().sessionsCompleted <= 1
+        && incoming().currentStreak <= 1
+        && incoming().weeklySessions <= 1
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId)
+            && incoming().totalPoints >= existing().totalPoints
+            && incoming().totalPoints <= existing().totalPoints + 250
+            && incoming().sessionsCompleted >= existing().sessionsCompleted
+            && incoming().sessionsCompleted <= existing().sessionsCompleted + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'publicLabel', 'eventGroup', 'totalPoints', 'workoutPoints',
+              'challengePoints', 'sessionsCompleted', 'currentStreak',
+              'weeklySessions', 'lastWeekKey', 'updatedAt'
+            ])
+          )
+          || isResearcher()
+        );
+      allow delete: if false;
+    }
+
+    // Workout & Exercise Video Curriculum
+    match /workouts/{workoutId} {
+      allow get: if isValidId(workoutId) && isVerified();
+      allow list: if isVerified() && resource.data.weekNumber >= 1;
+      allow create: if isValidId(workoutId)
+        && isResearcher()
+        && isValidWorkout(incoming())
+        && incoming().id == workoutId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(workoutId)
+        && isResearcher()
+        && isValidWorkout(incoming())
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'weekNumber', 'facility', 'eventGroup', 'difficulty',
+          'title', 'focusSummary', 'estimatedMinutes', 'exercises', 'updatedAt'
+        ]);
+      allow delete: if isValidId(workoutId) && isResearcher();
+    }
+
+    // Athlete Pre/Post Workout Logs
+    match /workoutLogs/{logId} {
+      allow get: if isValidId(logId) && isVerified() && (resource.data.uid == request.auth.uid || isResearcher());
+      allow list: if isResearcher() || (isVerified() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(logId)
+        && isVerified()
+        && isValidWorkoutLog(incoming())
+        && incoming().id == logId
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/workouts/$(incoming().workoutId));
+      allow update: if false;
+      allow delete: if isValidId(logId) && isResearcher();
+    }
+  }
+}
